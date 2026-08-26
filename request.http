@@ -1,0 +1,198 @@
+### Configuração de Variáveis Globais
+@baseUrl = http://localhost:3000/api
+@contentType = application/json
+
+### =====================================
+### ROTAS DE DIAGNÓSTICO
+### =====================================
+
+### Teste rota principal fallback
+GET http://localhost:3000/
+
+### Testa integridade do sistema (Health Check)
+GET {{baseUrl}}/health
+
+############################################################
+# CENÁRIOS DE SUCESSO (HAPPY PATH)
+############################################################
+
+### 1. Criar um Novo Livro (Create)
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "O Senhor dos Anéis",
+  "autor": "J.R.R. Tolkien",
+  "categoria": "ficção"
+}
+
+### 2. Criar um Novo Livro informando status válido
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "Clean Code",
+  "autor": "Robert C. Martin",
+  "categoria": "técnico",
+  "status": "emprestado"
+}
+
+### 3. Criar um Novo Livro com status inválido (deve cair para "disponível")
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "It: A Coisa",
+  "autor": "Stephen King",
+  "categoria": "terror",
+  "status": "reservado"
+}
+
+### 4. Listar Todos os Livros (Read Geral)
+GET {{baseUrl}}/livros
+
+### 5. Buscar Livros por Texto no título ou autor (Read Filtrado)
+GET {{baseUrl}}/livros?search=Tolkien
+
+### 6. Buscar um Livro específico por ID
+GET {{baseUrl}}/livros/1
+
+### 7. Atualização Total (Update - PUT)
+PUT {{baseUrl}}/livros/1
+Content-Type: {{contentType}}
+
+{
+  "titulo": "O Senhor dos Anéis: A Sociedade do Anel",
+  "autor": "J.R.R. Tolkien",
+  "categoria": "ficção",
+  "status": "emprestado"
+}
+
+### 8. Atualização Parcial Dinâmica (Update - PATCH) - apenas status
+PATCH {{baseUrl}}/livros/1
+Content-Type: {{contentType}}
+
+{
+  "status": "disponível"
+}
+
+### 9. Atualização Parcial Dinâmica (Update - PATCH) - apenas categoria
+PATCH {{baseUrl}}/livros/2
+Content-Type: {{contentType}}
+
+{
+  "categoria": "engenharia de software"
+}
+
+### 10. Excluir um Livro (Delete)
+DELETE {{baseUrl}}/livros/3
+
+############################################################
+# CENÁRIOS DE ERRO E VALIDAÇÃO (EDGE CASES)
+############################################################
+
+### Erro 1: Criar livro com título em branco
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "   ",
+  "autor": "Machado de Assis",
+  "categoria": "clássico"
+}
+
+### Erro 2: Criar livro com título curto (menos de 4 caracteres)
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "Dom",
+  "autor": "Machado de Assis",
+  "categoria": "clássico"
+}
+
+### Erro 3: Criar livro com autor curto (menos de 4 caracteres)
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "Memórias Póstumas",
+  "autor": "MDA",
+  "categoria": "clássico"
+}
+
+### Erro 4: Criar livro sem categoria
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{
+  "titulo": "Dom Casmurro",
+  "autor": "Machado de Assis"
+}
+
+### Erro 5: Criar livro com corpo vazio
+POST {{baseUrl}}/livros
+Content-Type: {{contentType}}
+
+{}
+
+### Erro 6: Atualizar (PUT) um ID que não existe no sistema (404)
+PUT {{baseUrl}}/livros/9999
+Content-Type: {{contentType}}
+
+{
+  "titulo": "Livro Fantasma",
+  "autor": "Autor Fantasma",
+  "categoria": "mistério",
+  "status": "disponível"
+}
+
+### Erro 7: Enviar texto no lugar de um ID numérico na URL (PUT) (400)
+PUT {{baseUrl}}/livros/abc
+Content-Type: {{contentType}}
+
+{
+  "titulo": "ID incorreto na rota",
+  "autor": "Autor Qualquer",
+  "categoria": "geral"
+}
+
+### Erro 8: Buscar um ID que não existe no sistema (GET) (404)
+GET {{baseUrl}}/livros/9999
+
+### Erro 9: Enviar texto no lugar de um ID numérico na URL (DELETE) (400)
+DELETE {{baseUrl}}/livros/abc
+
+### Erro 10: Excluir um ID que não existe no sistema (404)
+DELETE {{baseUrl}}/livros/9999
+
+### Erro 11: PATCH com título inválido (menos de 4 caracteres)
+PATCH {{baseUrl}}/livros/1
+Content-Type: {{contentType}}
+
+{
+  "titulo": "Ab"
+}
+
+### Erro 12: PATCH com corpo vazio
+PATCH {{baseUrl}}/livros/1
+Content-Type: {{contentType}}
+
+{}
+
+### Erro 13: PATCH em ID inexistente
+PATCH {{baseUrl}}/livros/9999
+Content-Type: {{contentType}}
+
+{
+  "status": "emprestado"
+}
+
+############################################################
+# TESTE DE SEGURANÇA (SQL INJECTION)
+############################################################
+
+### Ataque: tentativa de UNION SELECT via parâmetro de busca
+# Como a query usa Prepared Statements (?), o SQLite trata a string inteira
+# como valor de busca (sem retorno), em vez de executar o comando injetado.
+GET {{baseUrl}}/livros?search=' UNION SELECT id, titulo, autor, categoria FROM livros --
